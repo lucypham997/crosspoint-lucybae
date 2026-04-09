@@ -40,6 +40,21 @@ void RecentBooksStore::addBook(const std::string& path, const std::string& title
   saveToFile();
 }
 
+bool RecentBooksStore::removeBook(const std::string& path) {
+  const auto oldSize = recentBooks.size();
+  recentBooks.erase(
+      std::remove_if(recentBooks.begin(), recentBooks.end(),
+                     [&](const RecentBook& book) { return book.path == path; }),
+      recentBooks.end());
+
+  if (recentBooks.size() == oldSize) {
+    return false;
+  }
+
+  saveToFile();
+  return true;
+}
+
 void RecentBooksStore::updateBook(const std::string& path, const std::string& title, const std::string& author,
                                   const std::string& coverBmpPath) {
   auto it =

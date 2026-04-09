@@ -3,16 +3,41 @@
 #include <GfxRenderer.h>
 #include <HalStorage.h>
 #include <I18n.h>
+#include <Logging.h>
 
 #include <algorithm>
 
+#include "CrossPointSettings.h"
 #include "MappedInputManager.h"
 #include "RecentBooksStore.h"
 #include "components/UITheme.h"
+#include "components/themes/lyra/LyraCarouselTheme.h"
+#include "../util/ConfirmationActivity.h"
 #include "fontIds.h"
 
 namespace {
 constexpr unsigned long GO_HOME_MS = 1000;
+
+void removeRecentBookThumbs(const RecentBook& book) {
+  if (book.coverBmpPath.empty()) {
+    return;
+  }
+
+  const auto removeThumb = [](const std::string& thumbPath) {
+    if (!thumbPath.empty() && Storage.exists(thumbPath.c_str())) {
+      Storage.remove(thumbPath.c_str());
+    }
+  };
+
+  const auto theme = static_cast<CrossPointSettings::UI_THEME>(SETTINGS.uiTheme);
+  if (theme == CrossPointSettings::UI_THEME::LYRA_CAROUSEL) {
+    removeThumb(UITheme::getCoverThumbPath(book.coverBmpPath, LyraCarouselTheme::kCenterCoverH));
+    removeThumb(UITheme::getCoverThumbPath(book.coverBmpPath, LyraCarouselTheme::kSideCoverH));
+  } else {
+    const auto& metrics = UITheme::getInstance().getMetrics();
+    removeThumb(UITheme::getCoverThumbPath(book.coverBmpPath, metrics.homeCoverHeight));
+  }
+}
 }  // namespace
 
 void RecentBooksActivity::loadRecentBooks() {
@@ -49,8 +74,40 @@ void RecentBooksActivity::loop() {
 
   if (mappedInput.wasReleased(MappedInputManager::Button::Confirm)) {
     if (!recentBooks.empty() && selectorIndex < static_cast<int>(recentBooks.size())) {
-      LOG_DBG("RBA", "Selected recent book: %s", recentBooks[selectorIndex].path.c_str());
-      onSelectBook(recentBooks[selectorIndex].path);
+      const RecentBook selectedBook = recentBooks[selectorIndex];
+      if (mappedInput.getHeldTime() >= GO_HOME_MS) {
+        const std::string deleteBody = selectedBook.title.empty() ? selectedBook.path : selectedBook.title;
+        auto handler = [this, selectedBook](const ActivityResult& res) {
+          if (res.isCancelled) {
+            LOG_DBG("RBA", "Delete cancelled by user");
+            return;
+          }
+
+          if (!RECENT_BOOKS.removeBook(selectedBook.path)) {
+            LOG_ERR("RBA", "Failed to remove recent book entry: %s", selectedBook.path.c_str());
+            return;
+          }
+
+          removeRecentBookThumbs(selectedBook);
+          loadRecentBooks();
+
+          if (recentBooks.empty()) {
+            selectorIndex = 0;
+          } else if (selectorIndex >= recentBooks.size()) {
+            selectorIndex = recentBooks.size() - 1;
+          }
+
+          requestUpdate(true);
+        };
+
+        startActivityForResult(
+            std::make_unique<ConfirmationActivity>(renderer, mappedInput, tr(STR_DELETE) + std::string("?"),
+                                                   deleteBody),
+            handler);
+      } else {
+        LOG_DBG("RBA", "Selected recent book: %s", selectedBook.path.c_str());
+        onSelectBook(selectedBook.path);
+      }
       return;
     }
   }
