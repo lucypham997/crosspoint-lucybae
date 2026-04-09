@@ -88,14 +88,16 @@ void HomeActivity::loadRecentCovers(int coverHeight) {
 
     if (!book.coverBmpPath.empty()) {
       if (isCarouselTheme) {
-        const std::string centerPath =
-            UITheme::getCoverThumbPath(book.coverBmpPath, LyraCarouselTheme::kCenterCoverW,
-                                        LyraCarouselTheme::kCenterCoverH);
-        const std::string sidePath =
-            UITheme::getCoverThumbPath(book.coverBmpPath, LyraCarouselTheme::kSideCoverW,
-                                        LyraCarouselTheme::kSideCoverH);
-        const bool centerMissing = !Storage.exists(centerPath.c_str());
-        const bool sideMissing = !Storage.exists(sidePath.c_str());
+        const auto hasCarouselThumb = [&](int width, int height) {
+          const std::string thumbPath = UITheme::getCoverThumbPath(book.coverBmpPath, height);
+          if (Storage.exists(thumbPath.c_str())) {
+            return true;
+          }
+          const std::string legacyThumbPath = UITheme::getCoverThumbPath(book.coverBmpPath, width, height);
+          return Storage.exists(legacyThumbPath.c_str());
+        };
+        const bool centerMissing = !hasCarouselThumb(LyraCarouselTheme::kCenterCoverW, LyraCarouselTheme::kCenterCoverH);
+        const bool sideMissing = !hasCarouselThumb(LyraCarouselTheme::kSideCoverW, LyraCarouselTheme::kSideCoverH);
 
         if (centerMissing || sideMissing) {
           if (FsHelpers::hasEpubExtension(book.path)) {

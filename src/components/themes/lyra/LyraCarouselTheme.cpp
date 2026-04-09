@@ -159,7 +159,13 @@ void LyraCarouselTheme::drawRecentBookCover(GfxRenderer& renderer, Rect rect,
     const RecentBook& book = recentBooks[bookIdx];
     bool hasCover = false;
     if (!book.coverBmpPath.empty()) {
-      const std::string thumbPath = UITheme::getCoverThumbPath(book.coverBmpPath, maxW, maxH);
+      std::string thumbPath = UITheme::getCoverThumbPath(book.coverBmpPath, maxH);
+      if (!Storage.exists(thumbPath.c_str())) {
+        const std::string legacyThumbPath = UITheme::getCoverThumbPath(book.coverBmpPath, maxW, maxH);
+        if (Storage.exists(legacyThumbPath.c_str())) {
+          thumbPath = legacyThumbPath;
+        }
+      }
       FsFile file;
       if (Storage.openFileForRead("HOME", thumbPath, file)) {
         Bitmap bitmap(file);
