@@ -114,6 +114,9 @@ EpdFontFamily opendyslexic14FontFamily(&opendyslexic14RegularFont, &opendyslexic
 EpdFont smallFont(&notosans_8_regular);
 EpdFontFamily smallFontFamily(&smallFont);
 
+EpdFont ubuntuvn8RegularFont(&ubuntuvn_8_regular);
+EpdFontFamily ubuntuvn8FontFamily(&ubuntuvn8RegularFont);
+
 EpdFont ui10RegularFont(&ubuntu_10_regular);
 EpdFont ui10BoldFont(&ubuntu_10_bold);
 EpdFontFamily ui10FontFamily(&ui10RegularFont, &ui10BoldFont);
@@ -121,6 +124,28 @@ EpdFontFamily ui10FontFamily(&ui10RegularFont, &ui10BoldFont);
 EpdFont ui12RegularFont(&ubuntu_12_regular);
 EpdFont ui12BoldFont(&ubuntu_12_bold);
 EpdFontFamily ui12FontFamily(&ui12RegularFont, &ui12BoldFont);
+
+EpdFont ubuntuvn10RegularFont(&ubuntuvn_10_regular);
+EpdFont ubuntuvn10BoldFont(&ubuntuvn_10_bold);
+EpdFontFamily ubuntuvn10FontFamily(&ubuntuvn10RegularFont, &ubuntuvn10BoldFont);
+
+EpdFont ubuntuvn12RegularFont(&ubuntuvn_12_regular);
+EpdFont ubuntuvn12BoldFont(&ubuntuvn_12_bold);
+EpdFontFamily ubuntuvn12FontFamily(&ubuntuvn12RegularFont, &ubuntuvn12BoldFont);
+
+void applyUiFontsForLanguage() {
+  const bool useVietnameseFonts = I18N.getLanguage() == Language::VIETNAMESE;
+  if (useVietnameseFonts) {
+    renderer.insertFont(UI_10_FONT_ID, ubuntuvn10FontFamily);
+    renderer.insertFont(UI_12_FONT_ID, ubuntuvn12FontFamily);
+    renderer.insertFont(SMALL_FONT_ID, ubuntuvn8FontFamily);
+    return;
+  }
+
+  renderer.insertFont(UI_10_FONT_ID, ui10FontFamily);
+  renderer.insertFont(UI_12_FONT_ID, ui12FontFamily);
+  renderer.insertFont(SMALL_FONT_ID, smallFontFamily);
+}
 
 // measurement of power button press duration calibration value
 unsigned long t1 = 0;
@@ -218,9 +243,7 @@ void setupDisplayAndFonts() {
   renderer.insertFont(OPENDYSLEXIC_12_FONT_ID, opendyslexic12FontFamily);
   renderer.insertFont(OPENDYSLEXIC_14_FONT_ID, opendyslexic14FontFamily);
 #endif  // OMIT_FONTS
-  renderer.insertFont(UI_10_FONT_ID, ui10FontFamily);
-  renderer.insertFont(UI_12_FONT_ID, ui12FontFamily);
-  renderer.insertFont(SMALL_FONT_ID, smallFontFamily);
+  applyUiFontsForLanguage();
   LOG_DBG("MAIN", "Fonts setup");
 }
 

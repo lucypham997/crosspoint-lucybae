@@ -10,6 +10,8 @@
 #include "MappedInputManager.h"
 #include "fontIds.h"
 
+void applyUiFontsForLanguage();
+
 void LanguageSelectActivity::onEnter() {
   Activity::onEnter();
 
@@ -52,6 +54,7 @@ void LanguageSelectActivity::handleSelection() {
   {
     RenderLock lock(*this);
     I18N.setLanguage(static_cast<Language>(SORTED_LANGUAGE_INDICES[selectedIndex]));
+    applyUiFontsForLanguage();
   }
 
   // Return to previous page
