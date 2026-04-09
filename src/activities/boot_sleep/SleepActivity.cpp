@@ -15,6 +15,25 @@
 #include "fontIds.h"
 #include "images/Logo120.h"
 
+bool SleepActivity::renderSleepImage(const std::string& path) const {
+  if (FsHelpers::hasPxcExtension(path)) {
+    return renderPxcSleepScreen(path);
+  }
+
+  FsFile file;
+  if (!Storage.openFileForRead("SLP", path, file)) {
+    return false;
+  }
+
+  Bitmap bitmap(file, true);
+  const bool ok = bitmap.parseHeaders() == BmpReaderError::Ok;
+  if (ok) {
+    renderBitmapSleepScreen(bitmap);
+  }
+  file.close();
+  return ok;
+}
+
 void SleepActivity::onEnter() {
   Activity::onEnter();
   GUI.drawPopup(renderer, tr(STR_ENTERING_SLEEP));
@@ -47,6 +66,21 @@ void SleepActivity::renderCustomSleepScreen() const {
   }
 
   if (sleepDir) {
+    if (!APP_STATE.pinnedSleepImagePath.empty()) {
+      const std::string& pinnedPath = APP_STATE.pinnedSleepImagePath;
+      if (Storage.exists(pinnedPath.c_str())) {
+        LOG_DBG("SLP", "Loading pinned image: %s", pinnedPath.c_str());
+        delay(100);
+        if (renderSleepImage(pinnedPath)) {
+          dir.close();
+          return;
+        }
+      }
+      LOG_DBG("SLP", "Pinned image missing or invalid, clearing pin: %s", pinnedPath.c_str());
+      APP_STATE.pinnedSleepImagePath.clear();
+      APP_STATE.saveToFile();
+    }
+
     std::vector<std::string> files;
     char name[500];
     // collect all valid BMP files
@@ -108,21 +142,9 @@ void SleepActivity::renderCustomSleepScreen() const {
       const auto filename = std::string(sleepDir) + "/" + files[randomFileIndex];
       LOG_DBG("SLP", "Randomly loading: %s/%s", sleepDir, files[randomFileIndex].c_str());
       delay(100);
-      if (FsHelpers::hasPxcExtension(files[randomFileIndex])) {
-        renderPxcSleepScreen(filename);
+      if (renderSleepImage(filename)) {
         dir.close();
         return;
-      }
-      FsFile file;
-      if (Storage.openFileForRead("SLP", filename, file)) {
-        Bitmap bitmap(file, true);
-        if (bitmap.parseHeaders() == BmpReaderError::Ok) {
-          renderBitmapSleepScreen(bitmap);
-          file.close();
-          dir.close();
-          return;
-        }
-        file.close();
       }
     }
   }
@@ -167,7 +189,7 @@ void SleepActivity::renderDefaultSleepScreen() const {
   renderer.displayBuffer(HalDisplay::HALF_REFRESH);
 }
 
-void SleepActivity::renderBitmapSleepScreen(const Bitmap& bitmap) const {
+bool SleepActivity::renderBitmapSleepScreen(const Bitmap& bitmap) const {
   int x, y;
   const auto pageWidth = renderer.getScreenWidth();
   const auto pageHeight = renderer.getScreenHeight();
@@ -237,23 +259,27 @@ void SleepActivity::renderBitmapSleepScreen(const Bitmap& bitmap) const {
           r.drawBitmap(*c->bitmap, c->x, c->y, c->maxWidth, c->maxHeight, c->cropX, c->cropY);
         },
         &grayCtx);
-  } else {
-    renderer.displayBuffer(HalDisplay::HALF_REFRESH);
+    return true;
   }
+
+  renderer.displayBuffer(HalDisplay::HALF_REFRESH);
+  return true;
 }
 
-void SleepActivity::renderPxcSleepScreen(const std::string& path) const {
+bool SleepActivity::renderPxcSleepScreen(const std::string& path) const {
   FsFile file;
   if (!Storage.openFileForRead("SLP", path, file)) {
     LOG_ERR("SLP", "Cannot open PXC: %s", path.c_str());
-    return renderDefaultSleepScreen();
+    renderDefaultSleepScreen();
+    return false;
   }
 
   uint16_t pxcWidth, pxcHeight;
   if (file.read(&pxcWidth, 2) != 2 || file.read(&pxcHeight, 2) != 2) {
     LOG_ERR("SLP", "PXC header read failed: %s", path.c_str());
     file.close();
-    return renderDefaultSleepScreen();
+    renderDefaultSleepScreen();
+    return false;
   }
 
   const int screenWidth = renderer.getScreenWidth();
@@ -261,7 +287,8 @@ void SleepActivity::renderPxcSleepScreen(const std::string& path) const {
   if (abs(pxcWidth - screenWidth) > 1 || abs(pxcHeight - screenHeight) > 1) {
     LOG_ERR("SLP", "PXC size %dx%d does not match screen %dx%d", pxcWidth, pxcHeight, screenWidth, screenHeight);
     file.close();
-    return renderDefaultSleepScreen();
+    renderDefaultSleepScreen();
+    return false;
   }
 
   const uint32_t dataOffset = file.position();
@@ -308,14 +335,16 @@ void SleepActivity::renderPxcSleepScreen(const std::string& path) const {
     if (!file.seek(dataOffset)) {
       LOG_ERR("SLP", "PXC seek failed: %s", path.c_str());
       file.close();
-      return renderDefaultSleepScreen();
+      renderDefaultSleepScreen();
+      return false;
     }
 
     uint8_t* rowBuf = static_cast<uint8_t*>(malloc(bytesPerRow));
     if (!rowBuf) {
       LOG_ERR("SLP", "PXC malloc failed");
       file.close();
-      return renderDefaultSleepScreen();
+      renderDefaultSleepScreen();
+      return false;
     }
 
     for (int row = 0; row < pxcHeight; row++) {
@@ -334,6 +363,7 @@ void SleepActivity::renderPxcSleepScreen(const std::string& path) const {
   }
 
   file.close();
+  return true;
 }
 
 void SleepActivity::renderCoverSleepScreen() const {
@@ -403,14 +433,14 @@ void SleepActivity::renderCoverSleepScreen() const {
   }
 
   FsFile file;
-  if (Storage.openFileForRead("SLP", coverBmpPath, file)) {
-    Bitmap bitmap(file);
-    if (bitmap.parseHeaders() == BmpReaderError::Ok) {
-      LOG_DBG("SLP", "Rendering sleep cover: %s", coverBmpPath.c_str());
-      renderBitmapSleepScreen(bitmap);
-      file.close();
-      return;
-    }
+    if (Storage.openFileForRead("SLP", coverBmpPath, file)) {
+      Bitmap bitmap(file);
+      if (bitmap.parseHeaders() == BmpReaderError::Ok) {
+        LOG_DBG("SLP", "Rendering sleep cover: %s", coverBmpPath.c_str());
+        renderBitmapSleepScreen(bitmap);
+        file.close();
+        return;
+      }
     file.close();
   }
 

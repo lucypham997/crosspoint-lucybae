@@ -12,10 +12,11 @@ class SleepActivity final : public Activity {
   void onEnter() override;
 
  private:
+  bool renderSleepImage(const std::string& path) const;
   void renderDefaultSleepScreen() const;
   void renderCustomSleepScreen() const;
   void renderCoverSleepScreen() const;
-  void renderBitmapSleepScreen(const Bitmap& bitmap) const;
-  void renderPxcSleepScreen(const std::string& path) const;
+  bool renderBitmapSleepScreen(const Bitmap& bitmap) const;
+  bool renderPxcSleepScreen(const std::string& path) const;
   void renderBlankSleepScreen() const;
 };

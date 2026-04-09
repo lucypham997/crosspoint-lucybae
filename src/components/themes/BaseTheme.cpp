@@ -270,7 +270,11 @@ void BaseTheme::drawList(const GfxRenderer& renderer, Rect rect, int itemCount, 
   const auto pageStartIndex = selectedIndex / pageItems * pageItems;
   for (int i = pageStartIndex; i < itemCount && i < pageStartIndex + pageItems; i++) {
     const int itemY = rect.y + (i % pageItems) * rowHeight;
-    int textWidth = contentWidth - BaseMetrics::values.contentSidePadding * 2 - (rowValue != nullptr ? 60 : 0);
+    std::string valueText;
+    if (rowValue != nullptr) {
+      valueText = rowValue(i);
+    }
+    const int textWidth = contentWidth - BaseMetrics::values.contentSidePadding * 2 - (valueText.empty() ? 0 : 60);
 
     // Draw name
     auto itemName = rowTitle(i);
@@ -286,9 +290,8 @@ void BaseTheme::drawList(const GfxRenderer& renderer, Rect rect, int itemCount, 
                         i != selectedIndex);
     }
 
-    if (rowValue != nullptr) {
+    if (!valueText.empty()) {
       // Draw value
-      std::string valueText = rowValue(i);
       const auto valueTextWidth = renderer.getTextWidth(UI_10_FONT_ID, valueText.c_str());
       renderer.drawText(UI_10_FONT_ID, rect.x + contentWidth - BaseMetrics::values.contentSidePadding - valueTextWidth,
                         itemY, valueText.c_str(), i != selectedIndex);

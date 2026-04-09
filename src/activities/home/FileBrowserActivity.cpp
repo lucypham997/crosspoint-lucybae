@@ -7,9 +7,11 @@
 #include <I18n.h>
 
 #include <algorithm>
+#include <string_view>
 
 #include "../util/ConfirmationActivity.h"
 #include "CrossPointSettings.h"
+#include "CrossPointState.h"
 #include "MappedInputManager.h"
 #include "components/UITheme.h"
 #include "fontIds.h"
@@ -20,6 +22,26 @@ constexpr unsigned long GO_HOME_MS = 1000;
 bool isSupportedFile(std::string_view name) {
   return FsHelpers::hasEpubExtension(name) || FsHelpers::hasXtcExtension(name) || FsHelpers::hasTxtExtension(name) ||
          FsHelpers::hasMarkdownExtension(name) || FsHelpers::hasBmpExtension(name) || FsHelpers::hasPxcExtension(name);
+}
+
+bool isSleepFolderPath(std::string_view path) {
+  while (path.size() > 1 && path.back() == '/') {
+    path.remove_suffix(1);
+  }
+  return path == "/.sleep" || path == "/sleep";
+}
+
+bool isSleepImageFile(std::string_view name) {
+  return FsHelpers::hasBmpExtension(name) || FsHelpers::hasPxcExtension(name);
+}
+
+std::string buildFullPath(const std::string& basepath, const std::string& entry) {
+  std::string fullPath = basepath;
+  if (fullPath.empty() || fullPath.back() != '/') {
+    fullPath += "/";
+  }
+  fullPath += entry;
+  return fullPath;
 }
 }  // namespace
 
@@ -147,19 +169,34 @@ void FileBrowserActivity::loop() {
 
     const std::string& entry = files[selectorIndex];
     bool isDirectory = (entry.back() == '/');
+    const bool sleepFolder = isSleepFolderPath(basepath);
 
     if (mappedInput.getHeldTime() >= GO_HOME_MS && !isDirectory) {
-      // --- LONG PRESS ACTION: DELETE FILE ---
-      std::string cleanBasePath = basepath;
-      if (cleanBasePath.back() != '/') cleanBasePath += "/";
-      const std::string fullPath = cleanBasePath + entry;
+      const std::string fullPath = buildFullPath(basepath, entry);
+      if (sleepFolder && isSleepImageFile(entry)) {
+        if (APP_STATE.pinnedSleepImagePath == fullPath) {
+          LOG_DBG("FileBrowser", "Unpinning sleep image: %s", fullPath.c_str());
+          APP_STATE.pinnedSleepImagePath.clear();
+        } else {
+          LOG_DBG("FileBrowser", "Pinning sleep image: %s", fullPath.c_str());
+          APP_STATE.pinnedSleepImagePath = fullPath;
+        }
+        APP_STATE.saveToFile();
+        requestUpdate(true);
+        return;
+      }
 
+      // --- LONG PRESS ACTION: DELETE FILE ---
       auto handler = [this, fullPath](const ActivityResult& res) {
         if (!res.isCancelled) {
           LOG_DBG("FileBrowser", "Attempting to delete: %s", fullPath.c_str());
           clearFileMetadata(fullPath);
           if (Storage.remove(fullPath.c_str())) {
             LOG_DBG("FileBrowser", "Deleted successfully");
+            if (APP_STATE.pinnedSleepImagePath == fullPath) {
+              APP_STATE.pinnedSleepImagePath.clear();
+              APP_STATE.saveToFile();
+            }
             loadFiles();
             if (files.empty()) {
               selectorIndex = 0;
@@ -181,7 +218,7 @@ void FileBrowserActivity::loop() {
 
       startActivityForResult(std::make_unique<ConfirmationActivity>(renderer, mappedInput, heading, entry), handler);
       return;
-    } else {
+  } else {
       // --- SHORT PRESS ACTION: OPEN/NAVIGATE ---
       if (basepath.back() != '/') basepath += "/";
 
@@ -267,10 +304,18 @@ void FileBrowserActivity::render(RenderLock&&) {
   if (files.empty()) {
     renderer.drawText(UI_10_FONT_ID, metrics.contentSidePadding, contentTop + 20, tr(STR_NO_FILES_FOUND));
   } else {
+    const bool sleepFolder = isSleepFolderPath(basepath);
+    std::function<std::string(int)> rowValue;
+    if (sleepFolder) {
+      rowValue = [this](int index) {
+        const std::string fullPath = buildFullPath(basepath, files[index]);
+        return APP_STATE.pinnedSleepImagePath == fullPath ? std::string("*") : std::string("");
+      };
+    }
     GUI.drawList(
         renderer, Rect{0, contentTop, pageWidth, contentHeight}, files.size(), selectorIndex,
         [this](int index) { return getFileName(files[index]); }, nullptr,
-        [this](int index) { return UITheme::getFileIcon(files[index]); });
+        [this](int index) { return UITheme::getFileIcon(files[index]); }, rowValue, true);
   }
 
   // Help text
