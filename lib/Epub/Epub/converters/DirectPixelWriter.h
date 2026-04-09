@@ -27,7 +27,7 @@ struct DirectPixelWriter {
   // Row-precomputed: the Y-dependent portion of the physical coords
   int rowPhyXBase, rowPhyYBase;
 
-  void init(GfxRenderer& renderer) {
+  void init(const GfxRenderer& renderer) {
     fb = renderer.getFrameBuffer();
     mode = renderer.getRenderMode();
     displayWidthBytes = display.getDisplayWidthBytes();
@@ -109,6 +109,14 @@ struct DirectPixelWriter {
         break;
       case GfxRenderer::GRAYSCALE_LSB:
         draw = (pixelValue == 1);
+        state = false;
+        break;
+      case GfxRenderer::GRAY2_LSB:
+        draw = !(pixelValue & 1);
+        state = false;
+        break;
+      case GfxRenderer::GRAY2_MSB:
+        draw = (pixelValue < 2);
         state = false;
         break;
       default:
