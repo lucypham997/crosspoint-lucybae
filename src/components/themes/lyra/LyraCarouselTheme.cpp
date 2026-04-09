@@ -96,15 +96,16 @@ void drawInvertedIcon(const GfxRenderer& renderer, const uint8_t* bitmap, int x,
   if (!bitmap) return;
 
   const int bytesPerRow = width / 8;
-  const int totalBytes = bytesPerRow * height;
-  uint8_t inverted[128];
-  if (totalBytes > static_cast<int>(sizeof(inverted))) return;
-
-  for (int i = 0; i < totalBytes; ++i) {
-    inverted[i] = ~bitmap[i];
+  for (int row = 0; row < height; ++row) {
+    const uint8_t* srcRow = bitmap + row * bytesPerRow;
+    for (int col = 0; col < width; ++col) {
+      const uint8_t srcByte = srcRow[col >> 3];
+      const uint8_t bit = 7 - (col & 7);
+      if (((srcByte >> bit) & 1) == 0) {
+        renderer.drawPixel(x + (height - 1 - row), y + col, false);
+      }
+    }
   }
-
-  renderer.drawIcon(inverted, x, y, width, height);
 }
 }  // namespace
 
