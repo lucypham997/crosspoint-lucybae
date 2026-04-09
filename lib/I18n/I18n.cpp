@@ -25,7 +25,14 @@ const char* I18n::get(StrId id) const {
 
   // Use generated helper function - no hardcoded switch needed!
   const char* const* strings = getStringArray(_language);
-  return strings[index];
+  const char* value = strings[index];
+  if (value != nullptr) {
+    return value;
+  }
+
+  // Fall back to English so UI rendering paths never receive a null pointer.
+  const char* const* englishStrings = getStringArray(Language::EN);
+  return englishStrings[index] != nullptr ? englishStrings[index] : "???";
 }
 
 void I18n::setLanguage(Language lang) {
@@ -41,7 +48,7 @@ const char* I18n::getLanguageName(Language lang) const {
   if (index >= static_cast<size_t>(Language::_COUNT)) {
     return "???";
   }
-  return LANGUAGE_NAMES[index];
+  return LANGUAGE_NAMES[index] != nullptr ? LANGUAGE_NAMES[index] : "???";
 }
 
 void I18n::saveSettings() {

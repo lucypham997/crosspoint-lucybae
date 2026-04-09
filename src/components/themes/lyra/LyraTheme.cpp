@@ -215,7 +215,8 @@ void LyraTheme::drawTabBar(const GfxRenderer& renderer, Rect rect, const std::ve
   }
 
   for (const auto& tab : tabs) {
-    const int textWidth = renderer.getTextWidth(UI_10_FONT_ID, tab.label, EpdFontFamily::REGULAR);
+    const char* label = tab.label != nullptr ? tab.label : "";
+    const int textWidth = renderer.getTextWidth(UI_10_FONT_ID, label, EpdFontFamily::REGULAR);
 
     if (tab.selected) {
       if (selected) {
@@ -229,7 +230,7 @@ void LyraTheme::drawTabBar(const GfxRenderer& renderer, Rect rect, const std::ve
       }
     }
 
-    renderer.drawText(UI_10_FONT_ID, currentX + hPaddingInSelection, rect.y + 6, tab.label, !(tab.selected && selected),
+    renderer.drawText(UI_10_FONT_ID, currentX + hPaddingInSelection, rect.y + 6, label, !(tab.selected && selected),
                       EpdFontFamily::REGULAR);
 
     currentX += textWidth + LyraMetrics::values.tabSpacing + 2 * hPaddingInSelection;
@@ -560,7 +561,8 @@ void LyraTheme::drawButtonMenu(GfxRenderer& renderer, Rect rect, int buttonCount
 Rect LyraTheme::drawPopup(const GfxRenderer& renderer, const char* message) const {
   constexpr int y = 132;
   constexpr int outline = 2;
-  const int textWidth = renderer.getTextWidth(UI_12_FONT_ID, message, EpdFontFamily::REGULAR);
+  const char* safeMessage = message != nullptr ? message : "";
+  const int textWidth = renderer.getTextWidth(UI_12_FONT_ID, safeMessage, EpdFontFamily::REGULAR);
   const int textHeight = renderer.getLineHeight(UI_12_FONT_ID);
   const int w = textWidth + popupMarginX * 2;
   const int h = textHeight + popupMarginY * 2;
@@ -572,7 +574,7 @@ Rect LyraTheme::drawPopup(const GfxRenderer& renderer, const char* message) cons
 
   const int textX = x + (w - textWidth) / 2;
   const int textY = y + popupMarginY - 2;
-  renderer.drawText(UI_12_FONT_ID, textX, textY, message, false, EpdFontFamily::REGULAR);
+  renderer.drawText(UI_12_FONT_ID, textX, textY, safeMessage, false, EpdFontFamily::REGULAR);
   renderer.displayBuffer();
 
   return Rect{x, y, w, h};
@@ -606,8 +608,9 @@ void LyraTheme::drawKeyboardKey(const GfxRenderer& renderer, Rect rect, const ch
     renderer.fillRoundedRect(rect.x, rect.y, rect.width, rect.height, cornerRadius, Color::Black);
   }
 
-  const int textWidth = renderer.getTextWidth(UI_12_FONT_ID, label);
+  const char* safeLabel = label != nullptr ? label : "";
+  const int textWidth = renderer.getTextWidth(UI_12_FONT_ID, safeLabel);
   const int textX = rect.x + (rect.width - textWidth) / 2;
   const int textY = rect.y + (rect.height - renderer.getLineHeight(UI_12_FONT_ID)) / 2;
-  renderer.drawText(UI_12_FONT_ID, textX, textY, label, !isSelected);
+  renderer.drawText(UI_12_FONT_ID, textX, textY, safeLabel, !isSelected);
 }

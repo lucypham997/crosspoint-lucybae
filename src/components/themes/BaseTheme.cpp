@@ -359,8 +359,9 @@ void BaseTheme::drawTabBar(const GfxRenderer& renderer, const Rect rect, const s
   int currentX = rect.x + BaseMetrics::values.contentSidePadding;
 
   for (const auto& tab : tabs) {
+    const char* label = tab.label != nullptr ? tab.label : "";
     const int textWidth =
-        renderer.getTextWidth(UI_12_FONT_ID, tab.label, tab.selected ? EpdFontFamily::BOLD : EpdFontFamily::REGULAR);
+        renderer.getTextWidth(UI_12_FONT_ID, label, tab.selected ? EpdFontFamily::BOLD : EpdFontFamily::REGULAR);
 
     // Draw underline for selected tab
     if (tab.selected) {
@@ -372,7 +373,7 @@ void BaseTheme::drawTabBar(const GfxRenderer& renderer, const Rect rect, const s
     }
 
     // Draw tab label
-    renderer.drawText(UI_12_FONT_ID, currentX, rect.y, tab.label, !(tab.selected && selected),
+    renderer.drawText(UI_12_FONT_ID, currentX, rect.y, label, !(tab.selected && selected),
                       tab.selected ? EpdFontFamily::BOLD : EpdFontFamily::REGULAR);
 
     currentX += textWidth + BaseMetrics::values.tabSpacing;
@@ -643,7 +644,8 @@ void BaseTheme::drawButtonMenu(GfxRenderer& renderer, Rect rect, int buttonCount
 Rect BaseTheme::drawPopup(const GfxRenderer& renderer, const char* message) const {
   constexpr int margin = 15;
   constexpr int y = 60;
-  const int textWidth = renderer.getTextWidth(UI_12_FONT_ID, message, EpdFontFamily::BOLD);
+  const char* safeMessage = message != nullptr ? message : "";
+  const int textWidth = renderer.getTextWidth(UI_12_FONT_ID, safeMessage, EpdFontFamily::BOLD);
   const int textHeight = renderer.getLineHeight(UI_12_FONT_ID);
   const int w = textWidth + margin * 2;
   const int h = textHeight + margin * 2;
@@ -654,7 +656,7 @@ Rect BaseTheme::drawPopup(const GfxRenderer& renderer, const char* message) cons
 
   const int textX = x + (w - textWidth) / 2;
   const int textY = y + margin - 2;
-  renderer.drawText(UI_12_FONT_ID, textX, textY, message, true, EpdFontFamily::BOLD);
+  renderer.drawText(UI_12_FONT_ID, textX, textY, safeMessage, true, EpdFontFamily::BOLD);
   renderer.displayBuffer();
   return Rect{x, y, w, h};
 }
@@ -769,8 +771,10 @@ void BaseTheme::drawStatusBar(GfxRenderer& renderer, const float bookProgress, c
 
 void BaseTheme::drawHelpText(const GfxRenderer& renderer, Rect rect, const char* label) const {
   const auto& metrics = UITheme::getInstance().getMetrics();
+  const char* safeLabel = label != nullptr ? label : "";
   auto truncatedLabel =
-      renderer.truncatedText(SMALL_FONT_ID, label, rect.width - metrics.contentSidePadding * 2, EpdFontFamily::REGULAR);
+      renderer.truncatedText(SMALL_FONT_ID, safeLabel, rect.width - metrics.contentSidePadding * 2,
+                             EpdFontFamily::REGULAR);
   renderer.drawCenteredText(SMALL_FONT_ID, rect.y, truncatedLabel.c_str());
 }
 
@@ -781,11 +785,12 @@ void BaseTheme::drawTextField(const GfxRenderer& renderer, Rect rect, const int 
 
 void BaseTheme::drawKeyboardKey(const GfxRenderer& renderer, Rect rect, const char* label,
                                 const bool isSelected) const {
-  const int itemWidth = renderer.getTextWidth(UI_10_FONT_ID, label);
+  const char* safeLabel = label != nullptr ? label : "";
+  const int itemWidth = renderer.getTextWidth(UI_10_FONT_ID, safeLabel);
   const int textX = rect.x + (rect.width - itemWidth) / 2;
   if (isSelected) {
     renderer.drawText(UI_10_FONT_ID, textX - 6, rect.y, "[");
     renderer.drawText(UI_10_FONT_ID, textX + itemWidth, rect.y, "]");
   }
-  renderer.drawText(UI_10_FONT_ID, textX, rect.y, label);
+  renderer.drawText(UI_10_FONT_ID, textX, rect.y, safeLabel);
 }
