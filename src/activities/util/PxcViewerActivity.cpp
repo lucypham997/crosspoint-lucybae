@@ -4,9 +4,18 @@
 #include <HalStorage.h>
 #include <I18n.h>
 
+#include "CrossPointState.h"
 #include "Epub/converters/DirectPixelWriter.h"
 #include "components/UITheme.h"
 #include "fontIds.h"
+
+namespace {
+constexpr unsigned long PIN_TOGGLE_MS = 1000;
+
+bool isSleepPreviewPath(const std::string& path) {
+  return path == "/.sleep" || path == "/sleep" || path.rfind("/.sleep/", 0) == 0 || path.rfind("/sleep/", 0) == 0;
+}
+}  // namespace
 
 PxcViewerActivity::PxcViewerActivity(GfxRenderer& renderer, MappedInputManager& mappedInput, std::string path)
     : Activity("PxcViewer", renderer, mappedInput), filePath(std::move(path)) {}
@@ -108,6 +117,20 @@ void PxcViewerActivity::onExit() {
 
 void PxcViewerActivity::loop() {
   Activity::loop();
+
+  if (mappedInput.wasReleased(MappedInputManager::Button::Confirm) && mappedInput.getHeldTime() >= PIN_TOGGLE_MS) {
+    if (isSleepPreviewPath(filePath)) {
+      if (APP_STATE.pinnedSleepImagePath == filePath) {
+        LOG_DBG("PXC", "Unpinning sleep image: %s", filePath.c_str());
+        APP_STATE.pinnedSleepImagePath.clear();
+      } else {
+        LOG_DBG("PXC", "Pinning sleep image: %s", filePath.c_str());
+        APP_STATE.pinnedSleepImagePath = filePath;
+      }
+      APP_STATE.saveToFile();
+    }
+    return;
+  }
 
   if (mappedInput.wasReleased(MappedInputManager::Button::Back)) {
     onGoHome();

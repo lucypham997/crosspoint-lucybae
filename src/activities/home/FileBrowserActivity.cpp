@@ -31,10 +31,6 @@ bool isSleepFolderPath(std::string_view path) {
   return path == "/.sleep" || path == "/sleep";
 }
 
-bool isSleepImageFile(std::string_view name) {
-  return FsHelpers::hasBmpExtension(name) || FsHelpers::hasPxcExtension(name);
-}
-
 std::string buildFullPath(const std::string& basepath, const std::string& entry) {
   std::string fullPath = basepath;
   if (fullPath.empty() || fullPath.back() != '/') {
@@ -173,19 +169,6 @@ void FileBrowserActivity::loop() {
 
     if (mappedInput.getHeldTime() >= GO_HOME_MS && !isDirectory) {
       const std::string fullPath = buildFullPath(basepath, entry);
-      if (sleepFolder && isSleepImageFile(entry)) {
-        if (APP_STATE.pinnedSleepImagePath == fullPath) {
-          LOG_DBG("FileBrowser", "Unpinning sleep image: %s", fullPath.c_str());
-          APP_STATE.pinnedSleepImagePath.clear();
-        } else {
-          LOG_DBG("FileBrowser", "Pinning sleep image: %s", fullPath.c_str());
-          APP_STATE.pinnedSleepImagePath = fullPath;
-        }
-        APP_STATE.saveToFile();
-        requestUpdate(true);
-        return;
-      }
-
       // --- LONG PRESS ACTION: DELETE FILE ---
       auto handler = [this, fullPath](const ActivityResult& res) {
         if (!res.isCancelled) {

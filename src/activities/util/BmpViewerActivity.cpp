@@ -5,8 +5,17 @@
 #include <HalStorage.h>
 #include <I18n.h>
 
+#include "CrossPointState.h"
 #include "components/UITheme.h"
 #include "fontIds.h"
+
+namespace {
+constexpr unsigned long PIN_TOGGLE_MS = 1000;
+
+bool isSleepPreviewPath(const std::string& path) {
+  return path == "/.sleep" || path == "/sleep" || path.rfind("/.sleep/", 0) == 0 || path.rfind("/sleep/", 0) == 0;
+}
+}  // namespace
 
 BmpViewerActivity::BmpViewerActivity(GfxRenderer& renderer, MappedInputManager& mappedInput, std::string path)
     : Activity("BmpViewer", renderer, mappedInput), filePath(std::move(path)) {}
@@ -113,6 +122,20 @@ void BmpViewerActivity::onExit() {
 void BmpViewerActivity::loop() {
   // Keep CPU awake/polling so 1st click works
   Activity::loop();
+
+  if (mappedInput.wasReleased(MappedInputManager::Button::Confirm) && mappedInput.getHeldTime() >= PIN_TOGGLE_MS) {
+    if (isSleepPreviewPath(filePath)) {
+      if (APP_STATE.pinnedSleepImagePath == filePath) {
+        LOG_DBG("BMP", "Unpinning sleep image: %s", filePath.c_str());
+        APP_STATE.pinnedSleepImagePath.clear();
+      } else {
+        LOG_DBG("BMP", "Pinning sleep image: %s", filePath.c_str());
+        APP_STATE.pinnedSleepImagePath = filePath;
+      }
+      APP_STATE.saveToFile();
+    }
+    return;
+  }
 
   if (mappedInput.wasReleased(MappedInputManager::Button::Back)) {
     onGoHome();
