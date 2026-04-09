@@ -8,9 +8,6 @@
 
 #include "I18nKeys.h"
 #include "MappedInputManager.h"
-#include "fontIds.h"
-
-void applyUiFontsForLanguage();
 
 void LanguageSelectActivity::onEnter() {
   Activity::onEnter();
@@ -51,12 +48,7 @@ void LanguageSelectActivity::loop() {
 }
 
 void LanguageSelectActivity::handleSelection() {
-  {
-    RenderLock lock(*this);
-    I18N.setLanguage(static_cast<Language>(SORTED_LANGUAGE_INDICES[selectedIndex]));
-    applyUiFontsForLanguage();
-  }
-
+  I18N.setLanguage(static_cast<Language>(SORTED_LANGUAGE_INDICES[selectedIndex]));
   // Return to previous page
   onBack();
 }
