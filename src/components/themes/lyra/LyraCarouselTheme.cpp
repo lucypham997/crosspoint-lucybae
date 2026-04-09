@@ -50,20 +50,61 @@ constexpr int kButtonHintsH = LyraCarouselMetrics::values.buttonHintsHeight;
 
 int lastCarouselSelectorIndex = -1;
 
-const uint8_t* iconBitmapFor(UIIcon icon) {
-  switch (icon) {
-    case UIIcon::Folder:
-      return FolderIcon;
-    case UIIcon::Recent:
-      return RecentIcon;
-    case UIIcon::Transfer:
-      return TransferIcon;
-    case UIIcon::Settings:
-      return Settings2Icon;
-    case UIIcon::Book:
-      return BookIcon;
-    default:
-      return nullptr;
+const uint8_t* iconForName(UIIcon icon, int size) {
+  if (size == 24) {
+    switch (icon) {
+      case UIIcon::Folder:
+        return Folder24Icon;
+      case UIIcon::Text:
+        return Text24Icon;
+      case UIIcon::Image:
+        return Image24Icon;
+      case UIIcon::Book:
+        return Book24Icon;
+      case UIIcon::File:
+        return File24Icon;
+      default:
+        return nullptr;
+    }
+  }
+  if (size == 32) {
+    switch (icon) {
+      case UIIcon::Folder:
+        return FolderIcon;
+      case UIIcon::Book:
+        return BookIcon;
+      case UIIcon::Recent:
+        return RecentIcon;
+      case UIIcon::Settings:
+        return Settings2Icon;
+      case UIIcon::Transfer:
+        return TransferIcon;
+      case UIIcon::Library:
+        return LibraryIcon;
+      case UIIcon::Wifi:
+        return WifiIcon;
+      case UIIcon::Hotspot:
+        return HotspotIcon;
+      default:
+        return nullptr;
+    }
+  }
+  return nullptr;
+}
+
+void drawInvertedIcon(const GfxRenderer& renderer, const uint8_t* bitmap, int x, int y, int width, int height) {
+  if (!bitmap) return;
+
+  const int bytesPerRow = width / 8;
+  for (int row = 0; row < height; ++row) {
+    const uint8_t* srcRow = bitmap + row * bytesPerRow;
+    for (int col = 0; col < width; ++col) {
+      const uint8_t srcByte = srcRow[col >> 3];
+      const uint8_t bit = 7 - (col & 7);
+      if (((srcByte >> bit) & 1) == 0) {
+        renderer.drawPixel(x + col, y + row, false);
+      }
+    }
   }
 }
 }  // namespace
@@ -213,9 +254,13 @@ void LyraCarouselTheme::drawButtonMenu(GfxRenderer& renderer, Rect rect, int but
     }
 
     if (rowIcon != nullptr) {
-      const uint8_t* bmp = iconBitmapFor(rowIcon(i));
+      const uint8_t* bmp = iconForName(rowIcon(i), kMenuIconSize);
       if (bmp != nullptr) {
-        renderer.drawIcon(bmp, iconX, iconY, kMenuIconSize, kMenuIconSize);
+        if (selected) {
+          drawInvertedIcon(renderer, bmp, iconX, iconY, kMenuIconSize, kMenuIconSize);
+        } else {
+          renderer.drawIcon(bmp, iconX, iconY, kMenuIconSize, kMenuIconSize);
+        }
       }
     }
   }
@@ -288,10 +333,14 @@ void LyraCarouselTheme::drawList(const GfxRenderer& renderer, Rect rect, int ite
     renderer.drawText(UI_10_FONT_ID, textX, itemY + 7, item.c_str(), !sel);
 
     if (rowIcon != nullptr) {
-      const uint8_t* iconBitmap = iconBitmapFor(rowIcon(i));
+      const uint8_t* iconBitmap = iconForName(rowIcon(i), iconSize);
       if (iconBitmap != nullptr) {
         const int ix = rect.x + LyraCarouselMetrics::values.contentSidePadding + hPad;
-        renderer.drawIcon(iconBitmap, ix, itemY + iconY, iconSize, iconSize);
+        if (sel) {
+          drawInvertedIcon(renderer, iconBitmap, ix, itemY + iconY, iconSize, iconSize);
+        } else {
+          renderer.drawIcon(iconBitmap, ix, itemY + iconY, iconSize, iconSize);
+        }
       }
     }
 
