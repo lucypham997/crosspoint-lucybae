@@ -91,11 +91,13 @@ void ReaderActivity::onGoToEpubReader(std::unique_ptr<Epub> epub) {
 }
 
 void ReaderActivity::onGoToBmpViewer(const std::string& path) {
-  activityManager.replaceActivity(std::make_unique<BmpViewerActivity>(renderer, mappedInput, path));
+  activityManager.replaceActivity(
+      std::make_unique<BmpViewerActivity>(renderer, mappedInput, path, returnFolderPath, returnSelection));
 }
 
 void ReaderActivity::onGoToPxcViewer(const std::string& path) {
-  activityManager.replaceActivity(std::make_unique<PxcViewerActivity>(renderer, mappedInput, path));
+  activityManager.replaceActivity(
+      std::make_unique<PxcViewerActivity>(renderer, mappedInput, path, returnFolderPath, returnSelection));
 }
 
 void ReaderActivity::onGoToXtcReader(std::unique_ptr<Xtc> xtc) {

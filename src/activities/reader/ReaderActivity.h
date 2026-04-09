@@ -11,6 +11,8 @@ class Txt;
 class ReaderActivity final : public Activity {
   std::string initialBookPath;
   std::string currentBookPath;  // Track current book path for navigation
+  std::string returnFolderPath;
+  std::string returnSelection;
   static std::unique_ptr<Epub> loadEpub(const std::string& path);
   static std::unique_ptr<Xtc> loadXtc(const std::string& path);
   static std::unique_ptr<Txt> loadTxt(const std::string& path);
@@ -30,8 +32,12 @@ class ReaderActivity final : public Activity {
   void onGoBack();
 
  public:
-  explicit ReaderActivity(GfxRenderer& renderer, MappedInputManager& mappedInput, std::string initialBookPath)
-      : Activity("Reader", renderer, mappedInput), initialBookPath(std::move(initialBookPath)) {}
+  explicit ReaderActivity(GfxRenderer& renderer, MappedInputManager& mappedInput, std::string initialBookPath,
+                          std::string returnFolderPath = "", std::string returnSelection = "")
+      : Activity("Reader", renderer, mappedInput),
+        initialBookPath(std::move(initialBookPath)),
+        returnFolderPath(std::move(returnFolderPath)),
+        returnSelection(std::move(returnSelection)) {}
   void onEnter() override;
   bool isReaderActivity() const override { return true; }
 };

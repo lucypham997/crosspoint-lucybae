@@ -169,8 +169,9 @@ void ActivityManager::goToFileTransfer() {
 
 void ActivityManager::goToSettings() { replaceActivity(std::make_unique<SettingsActivity>(renderer, mappedInput)); }
 
-void ActivityManager::goToFileBrowser(std::string path) {
-  replaceActivity(std::make_unique<FileBrowserActivity>(renderer, mappedInput, std::move(path)));
+void ActivityManager::goToFileBrowser(std::string path, std::string initialSelection) {
+  replaceActivity(std::make_unique<FileBrowserActivity>(renderer, mappedInput, std::move(path),
+                                                         std::move(initialSelection)));
 }
 
 void ActivityManager::goToRecentBooks() {
@@ -181,8 +182,9 @@ void ActivityManager::goToBrowser() {
   replaceActivity(std::make_unique<OpdsBookBrowserActivity>(renderer, mappedInput));
 }
 
-void ActivityManager::goToReader(std::string path) {
-  replaceActivity(std::make_unique<ReaderActivity>(renderer, mappedInput, std::move(path)));
+void ActivityManager::goToReader(std::string path, std::string returnFolderPath, std::string returnSelection) {
+  replaceActivity(std::make_unique<ReaderActivity>(renderer, mappedInput, std::move(path), std::move(returnFolderPath),
+                                                   std::move(returnSelection)));
 }
 
 void ActivityManager::goToSleep() {

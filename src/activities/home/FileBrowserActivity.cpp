@@ -130,7 +130,7 @@ void FileBrowserActivity::onEnter() {
   Activity::onEnter();
 
   loadFiles();
-  selectorIndex = 0;
+  selectorIndex = initialSelection.empty() ? 0 : findEntry(initialSelection);
 
   requestUpdate();
 }
@@ -211,7 +211,7 @@ void FileBrowserActivity::loop() {
         selectorIndex = 0;
         requestUpdate();
       } else {
-        onSelectBook(basepath + entry);
+        activityManager.goToReader(basepath + entry, basepath, entry);
       }
     }
     return;
