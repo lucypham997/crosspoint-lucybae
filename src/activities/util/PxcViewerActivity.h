@@ -14,5 +14,7 @@ class PxcViewerActivity final : public Activity {
   void loop() override;
 
  private:
+  void renderPreview() const;
+  void showConfirmationMessage(const char* message);
   std::string filePath;
 };
